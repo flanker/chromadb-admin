@@ -2,6 +2,7 @@ import '@mantine/notifications/styles.css'
 import { Notifications } from '@mantine/notifications'
 import '@mantine/core/styles.css'
 import { MantineProvider, ColorSchemeScript } from '@mantine/core'
+import '@mantine/code-highlight/styles.css'
 
 import ReactQueryProvider from '@/app/ReactQueryProvider'
 

@@ -13,14 +13,16 @@ import {
   Group,
   Loader,
   Badge,
+  Checkbox,
 } from '@mantine/core'
 
 import { useGetEmbedding, useGetConfig } from '@/lib/client/query'
-import { currentPageAtom, queryAtom } from '@/components/RecordPage/atom'
+import { currentPageAtom, queryAtom, sourceFilterAtom } from '@/components/RecordPage/atom'
 
 const SearchPanel = () => {
   const [query, setQuery] = useAtom(queryAtom)
   const setCurrentPage = useSetAtom(currentPageAtom)
+  const [sourceFilter, setSourceFilter] = useAtom(sourceFilterAtom)
   const { data: config } = useGetConfig()
 
   const [queryValue, setQueryValue] = useState(query)
@@ -184,6 +186,19 @@ const SearchPanel = () => {
             </Grid.Col>
           </Grid>
         )}
+
+        <Group align="center">
+          <Text size="sm" fw={500}>
+            Filter by Source:
+          </Text>
+          <Checkbox.Group value={sourceFilter} onChange={setSourceFilter}>
+            <Group gap="lg">
+              <Checkbox value="github" label="GitHub" />
+              <Checkbox value="notion" label="Notion" />
+              <Checkbox value="google-drive" label="Google Drive" />
+            </Group>
+          </Checkbox.Group>
+        </Group>
       </Stack>
     </Paper>
   )

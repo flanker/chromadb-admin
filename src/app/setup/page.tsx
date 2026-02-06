@@ -8,6 +8,8 @@ import { Container, Title, Paper, TextInput, Group, Button, Radio } from '@manti
 import { useGetConfig } from '@/lib/client/query'
 import { updateConfig } from '@/lib/client/localstorage'
 
+import type { AppConfig } from '@/lib/types'
+
 export default function SetupPage() {
   const router = useRouter()
   const { data: appConfig } = useGetConfig()
@@ -25,6 +27,35 @@ export default function SetupPage() {
     if (appConfig != null && appConfig.connectionString) {
       setConnectionString(appConfig.connectionString)
     }
+  }, [appConfig])
+
+  useEffect(() => {
+    if (appConfig != null && appConfig.connectionString) {
+      return
+    }
+
+    const loadDefaults = async () => {
+      try {
+        const response = await fetch('/default-config.json')
+        if (!response.ok) {
+          return
+        }
+        const defaults = (await response.json()) as AppConfig
+        setConnectionString(defaults.connectionString || '')
+        setTenant(defaults.tenant || 'default_tenant')
+        setDatabase(defaults.database || 'default_database')
+        setAuthType(defaults.authType || 'no_auth')
+        setUsername(defaults.username || '')
+        setPassword(defaults.password || '')
+        setToken(defaults.token || '')
+        setEmbeddingModelUrl(defaults.embeddingModelUrl || '')
+        setEmbeddingModel(defaults.embeddingModel || 'text-embedding-3-small')
+      } catch (error) {
+        console.error('Failed to load default config', error)
+      }
+    }
+
+    loadDefaults()
   }, [appConfig])
 
   const queryClient = useQueryClient()

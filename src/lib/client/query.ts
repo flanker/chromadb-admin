@@ -39,13 +39,23 @@ export function useGetCollections(config?: AppConfig) {
   })
 }
 
-export function useGetCollectionRecords(config?: AppConfig, collectionName?: string, page?: number, query?: string) {
+export function useGetCollectionRecords(
+  config?: AppConfig,
+  collectionName?: string,
+  page?: number,
+  query?: string,
+  sourceFilter?: string[]
+) {
   return useQuery({
-    queryKey: ['collections', collectionName, 'records', query, page],
+    queryKey: ['collections', collectionName, 'records', query, page, sourceFilter],
     queryFn: async (): Promise<QueryResult> => {
+      // Build filter param for GET requests
+      const filterParam =
+        sourceFilter && sourceFilter.length > 0 ? `&sourceFilter=${encodeURIComponent(sourceFilter.join(','))}` : ''
+
       if (query === undefined || query === '') {
         const response = await fetch(
-          `/api/collections/${collectionName}/records?connectionString=${config?.connectionString}&tenant=${config?.tenant}&database=${config?.database}&page=${page}&query=${query}${authParamsString(config)}`
+          `/api/collections/${collectionName}/records?connectionString=${config?.connectionString}&tenant=${config?.tenant}&database=${config?.database}&page=${page}${filterParam}${authParamsString(config)}`
         )
         return response.json()
       } else {
@@ -53,7 +63,8 @@ export function useGetCollectionRecords(config?: AppConfig, collectionName?: str
           `/api/collections/${collectionName}/records?connectionString=${config?.connectionString}&tenant=${config?.tenant}&database=${config?.database}&authType=${config?.authType}${authParamsString(config)}`,
           {
             method: 'POST',
-            body: JSON.stringify({ query: query }),
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: query, sourceFilter: sourceFilter }),
           }
         )
         return response.json()

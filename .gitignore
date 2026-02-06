@@ -36,3 +36,7 @@ next-env.d.ts
 
 # IDE
 .idea/
+
+# to ignore the generated documentation files
+ai_docs/
+

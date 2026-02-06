@@ -10,10 +10,11 @@ export async function GET(request: Request, { params }: { params: { collectionNa
   const page = extractPage(request)
   const tenant = extractTenant(request)
   const database = extractDatabase(request)
+  const sourceFilter = extractSourceFilter(request)
 
   try {
-    const data = await fetchRecords(connectionString, auth, params.collectionName, page, tenant, database)
-    const totalCount = await countRecord(connectionString, auth, params.collectionName, tenant, database)
+    const data = await fetchRecords(connectionString, auth, params.collectionName, page, tenant, database, sourceFilter)
+    const totalCount = await countRecord(connectionString, auth, params.collectionName, tenant, database, sourceFilter)
 
     return NextResponse.json({
       total: totalCount,
@@ -31,28 +32,49 @@ export async function GET(request: Request, { params }: { params: { collectionNa
 }
 
 // with query embeddings
-// src/app/api/collections/[collectionName]/records/route.ts
-
 export async function POST(request: Request, { params }: { params: { collectionName: string } }) {
   const connectionString = extractConnectionString(request)
   const auth = extractAuth(request)
-  const queryInput = await extractQuery(request)
   const tenant = extractTenant(request)
   const database = extractDatabase(request)
 
+  // Parse body once and extract both query and sourceFilter
+  const body = await request.json()
+  const queryInput = parseQueryInput(body.query)
+  const sourceFilter = body.sourceFilter as string[] | undefined
+
   try {
     if (Array.isArray(queryInput)) {
-      const data = await queryRecords(connectionString, auth, params.collectionName, queryInput, tenant, database)
+      const data = await queryRecords(
+        connectionString,
+        auth,
+        params.collectionName,
+        queryInput,
+        tenant,
+        database,
+        sourceFilter
+      )
       return NextResponse.json({
         records: data,
       })
     } else {
-      const data = await queryRecordsText(connectionString, auth, params.collectionName, queryInput, tenant, database)
+      const data = await queryRecordsText(
+        connectionString,
+        auth,
+        params.collectionName,
+        queryInput,
+        tenant,
+        database,
+        sourceFilter
+      )
       return NextResponse.json({
         records: data,
       })
     }
   } catch (error: any) {
+    // Log full error for debugging
+    console.error('POST /records error:', error)
+
     if ((error as Error).message === 'InvalidDimension') {
       return NextResponse.json(
         {
@@ -71,7 +93,7 @@ export async function POST(request: Request, { params }: { params: { collectionN
     }
     return NextResponse.json(
       {
-        error: 'An unexpected error occurred.',
+        error: (error as Error).message || 'An unexpected error occurred.',
       },
       { status: 500 }
     )
@@ -84,10 +106,16 @@ function extractPage(request: Request) {
   return parseInt(searchParams.get('page') || '1', 10)
 }
 
-async function extractQuery(request: Request): Promise<number[] | string> {
-  const res = await request.json()
-  const query = res.query
+function extractSourceFilter(request: Request): string[] | undefined {
+  const url = new URL(request.url)
+  const filter = url.searchParams.get('sourceFilter')
+  if (!filter || filter.trim() === '') {
+    return undefined
+  }
+  return filter.split(',').filter(s => s.trim() !== '')
+}
 
+function parseQueryInput(query: unknown): number[] | string {
   if (typeof query === 'string') {
     // Check if the string contains commas, indicating it might be a list of floats
     if (query.includes(',')) {

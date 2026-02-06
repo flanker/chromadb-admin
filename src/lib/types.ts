@@ -16,7 +16,12 @@ export type Collection = string
 export type Record = {
   id: string
   document: string
-  metadata: { source: string }
+  metadata: {
+    source?: string
+    language?: string
+    startLine?: number
+    [key: string]: unknown
+  } | null
   embedding: number[]
   distance: number
 }

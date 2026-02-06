@@ -7,6 +7,14 @@ enum IncludeEnum {
   Distances = 'distances',
 }
 
+// Helper to build ChromaDB where clause for source filtering
+function buildWhereClause(sourceFilter?: string[]): { source: { $in: string[] } } | undefined {
+  if (!sourceFilter || sourceFilter.length === 0) {
+    return undefined
+  }
+  return { source: { $in: sourceFilter } }
+}
+
 type Auth = {
   authType: string
   token: string
@@ -52,7 +60,8 @@ export async function fetchRecords(
   collectionName: string,
   page: number,
   tenant: string,
-  database: string
+  database: string,
+  sourceFilter?: string[]
 ) {
   const client = new ChromaClient({
     path: connectionString,
@@ -68,6 +77,7 @@ export async function fetchRecords(
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
     include: [IncludeEnum.Documents, IncludeEnum.Embeddings, IncludeEnum.Metadatas],
+    where: buildWhereClause(sourceFilter),
   })
 
   return response.ids.map((id, index) => ({
@@ -90,7 +100,8 @@ export async function queryRecords(
   collectionName: string,
   queryEmbeddings: number[],
   tenant: string,
-  database: string
+  database: string,
+  sourceFilter?: string[]
 ) {
   const client = new ChromaClient({
     path: connectionString,
@@ -106,6 +117,7 @@ export async function queryRecords(
     queryEmbeddings: queryEmbeddings,
     nResults: QUERY_K,
     include: [IncludeEnum.Documents, IncludeEnum.Embeddings, IncludeEnum.Metadatas, IncludeEnum.Distances],
+    where: buildWhereClause(sourceFilter),
   })
 
   if ((response as unknown as queryErrorResponse)['error'] != null) {
@@ -121,15 +133,14 @@ export async function queryRecords(
   }))
 }
 
-// src/lib/server/db.ts
-
 export async function queryRecordsText(
   connectionString: string,
   auth: Auth,
   collectionName: string,
   queryTexts: string,
   tenant: string,
-  database: string
+  database: string,
+  sourceFilter?: string[]
 ) {
   const client = new ChromaClient({
     path: connectionString,
@@ -144,6 +155,7 @@ export async function queryRecordsText(
   const response = await collection.get({
     ids: [queryTexts],
     include: [IncludeEnum.Documents, IncludeEnum.Embeddings, IncludeEnum.Metadatas],
+    where: buildWhereClause(sourceFilter),
   })
 
   if ((response as unknown as queryErrorResponse)['error'] != null) {
@@ -173,7 +185,8 @@ export async function countRecord(
   auth: Auth,
   collectionName: string,
   tenant: string,
-  database: string
+  database: string,
+  sourceFilter?: string[]
 ) {
   const client = new ChromaClient({
     path: connectionString,
@@ -185,7 +198,18 @@ export async function countRecord(
   const embeddingFunction = new DefaultEmbeddingFunction()
   const collection = await client.getCollection({ name: collectionName, embeddingFunction: embeddingFunction })
 
-  return await collection.count()
+  // If no filter, use efficient count()
+  if (!sourceFilter || sourceFilter.length === 0) {
+    return await collection.count()
+  }
+
+  // With filter, we need to query and count results (count() doesn't support where clause)
+  const response = await collection.get({
+    where: buildWhereClause(sourceFilter),
+    include: [], // Only need IDs for counting
+  })
+
+  return response.ids.length
 }
 
 export async function deleteRecord(

@@ -1,0 +1,12 @@
+{
+  "connectionString": "",
+  "currentCollection": "",
+  "authType": "no_auth",
+  "token": "",
+  "username": "",
+  "password": "",
+  "tenant": "default_tenant",
+  "database": "default_database",
+  "embeddingModelUrl": "http://localhost:11434",
+  "embeddingModel": "qwen3-embedding"
+}

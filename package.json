@@ -11,6 +11,7 @@
     "generate-mock-data": "node script/generate_mock_data.js"
   },
   "dependencies": {
+    "@mantine/code-highlight": "^7.17.8",
     "@mantine/core": "^7.17.8",
     "@mantine/hooks": "^7.17.8",
     "@mantine/modals": "^7.17.8",
@@ -30,6 +31,8 @@
     "prettier": "^3.2.5",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "sass": "^1.76.0",
     "typescript": "5.4.5"
   },
